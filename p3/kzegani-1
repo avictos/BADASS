@@ -1,0 +1,35 @@
+ip addr add 1.1.1.1/32 dev lo
+ip link set eth0 up
+ip addr add 10.1.1.1/30 dev eth0
+
+ip link set eth1 up
+ip addr add 10.1.1.5/30 dev eth1
+
+ip link set eth2 up
+ip addr add 10.1.1.9/30 dev eth2
+
+vtysh
+configure terminal
+
+router ospf
+ network 1.1.1.1/32 area 0
+ network 10.1.1.0/30 area 0
+ network 10.1.1.4/30 area 0
+ network 10.1.1.8/30 area 0
+exit
+
+router bgp 1
+ bgp router-id 1.1.1.1
+ no bgp default ipv4-unicast
+ neighbor evpn peer-group
+ neighbor evpn remote-as 1
+ neighbor evpn update-source lo
+ bgp listen range 1.1.1.0/24 peer-group evpn
+ !
+ address-family l2vpn evpn
+  neighbor evpn activate
+  neighbor evpn route-reflector-client
+ exit-address-family
+exit
+
+do write memory
